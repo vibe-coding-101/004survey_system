@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据分析 - 问卷调查系统</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary-600: #2563EB; --primary-500: #3B82F6; --primary-400: #60A5FA;
+    --primary-100: #DBEAFE; --primary-50: #EFF6FF;
+    --gray-900: #1E293B; --gray-700: #334155; --gray-500: #64748B;
+    --gray-300: #CBD5E1; --gray-200: #E2E8F0; --gray-100: #F1F5F9;
+    --white: #FFFFFF; --success-600: #16A34A; --success-100: #DCFCE7;
+    --error-600: #DC2626; --error-100: #FEE2E2;
+    --warning-600: #D97706; --warning-100: #FEF3C7;
+    --secondary-600: #7C3AED; --secondary-100: #EDE9FE;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F0F2F5;
+    color: var(--gray-900);
+    height: 100vh;
+    overflow: hidden;
+  }
+  .layout { display: flex; height: 100vh; }
+
+  /* Sidebar (same as dashboard, abbreviated) */
+  .sidebar {
+    width: 240px; background: var(--gray-900); color: var(--white);
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .sidebar-logo {
+    padding: 20px 20px 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--primary-600), var(--primary-400));
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  }
+  .sidebar-logo-icon svg { width: 18px; height: 18px; color: var(--white); }
+  .sidebar-logo-text { font-size: 16px; font-weight: 700; }
+  .sidebar-nav { padding: 12px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 8px;
+    font-size: 14px; font-weight: 500;
+    color: rgba(255,255,255,0.6); cursor: pointer;
+    transition: all 0.15s; margin-bottom: 2px;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.06); }
+  .nav-item.active { color: var(--white); background: rgba(59,130,246,0.12); border-left-color: var(--primary-500); }
+  .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .sidebar-user {
+    padding: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .user-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-400), var(--secondary-600));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: var(--white);
+  }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--white); }
+  .user-email { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+  /* Main content */
+  .main-content {
+    flex: 1; overflow-y: auto; padding: 28px;
+  }
+
+  /* Page header */
+  .page-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  .breadcrumb {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--gray-500); margin-bottom: 8px;
+  }
+  .breadcrumb a { color: var(--primary-500); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+  .breadcrumb svg { width: 14px; height: 14px; }
+  .page-title {
+    font-size: 22px; font-weight: 700; color: var(--gray-900);
+  }
+  .page-subtitle { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 16px; height: 36px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; border: none; cursor: pointer;
+    transition: all 0.15s ease; font-family: inherit;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-ghost { background: transparent; color: var(--gray-700); }
+  .btn-ghost:hover { background: var(--gray-100); }
+  .btn-secondary { background: var(--white); color: var(--primary-600); border: 1.5px solid var(--primary-500); }
+  .btn-secondary:hover { background: var(--primary-50); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary-600), var(--primary-500));
+    color: var(--white); box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 4px 12px rgba(37,99,235,0.4); transform: translateY(-1px); }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* Overview stats */
+  .overview-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 16px; margin-bottom: 28px;
+  }
+  .overview-card {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .overview-label {
+    font-size: 13px; color: var(--gray-500); font-weight: 500;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .overview-label svg { width: 16px; height: 16px; }
+  .overview-value {
+    font-size: 28px; font-weight: 700; color: var(--gray-900); line-height: 1.2;
+  }
+  .overview-sub {
+    font-size: 12px; color: var(--gray-500); margin-top: 6px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .overview-sub.up { color: var(--success-600); }
+  .overview-sub svg { width: 14px; height: 14px; }
+
+  /* Charts section */
+  .charts-section {
+    margin-bottom: 28px;
+  }
+  .charts-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .chart-card {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .chart-card.full-width { grid-column: 1 / -1; }
+  .chart-title {
+    font-size: 15px; font-weight: 600; color: var(--gray-900);
+    margin-bottom: 4px;
+  }
+  .chart-subtitle {
+    font-size: 12px; color: var(--gray-500); margin-bottom: 20px;
+  }
+  .chart-container {
+    display: flex; align-items: center; gap: 24px;
+  }
+
+  /* Donut chart (CSS) */
+  .donut-chart {
+    width: 180px; height: 180px; border-radius: 50%;
+    position: relative; flex-shrink: 0;
+  }
+  .donut-chart::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100px; height: 100px;
+    background: var(--white);
+    border-radius: 50%;
+  }
+  .donut-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center; z-index: 1;
+  }
+  .donut-center-value { font-size: 24px; font-weight: 700; color: var(--gray-900); }
+  .donut-center-label { font-size: 11px; color: var(--gray-500); }
+  .chart-legend { flex: 1; }
+  .legend-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .legend-item:last-child { border-bottom: none; }
+  .legend-left { display: flex; align-items: center; gap: 8px; }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
+  }
+  .legend-label { font-size: 13px; color: var(--gray-700); }
+  .legend-value { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .legend-percent { font-size: 12px; color: var(--gray-500); margin-left: 4px; }
+
+  /* Bar chart (CSS) */
+  .bar-chart {
+    display: flex; align-items: flex-end; gap: 8px;
+    height: 160px; padding-top: 20px;
+    border-bottom: 1px solid var(--gray-200);
+    margin-bottom: 8px;
+  }
+  .bar-group {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .bar {
+    width: 100%; max-width: 48px;
+    border-radius: 6px 6px 0 0;
+    transition: height 0.5s ease;
+    position: relative;
+  }
+  .bar:hover { opacity: 0.85; }
+  .bar-value {
+    font-size: 11px; font-weight: 600; color: var(--gray-700);
+    position: absolute; top: -18px; left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .bar-label {
+    font-size: 11px; color: var(--gray-500);
+    text-align: center; white-space: nowrap;
+  }
+
+  /* Trend line chart (CSS approx) */
+  .trend-container { position: relative; height: 160px; }
+  .trend-grid {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .trend-grid-line {
+    border-top: 1px solid var(--gray-100);
+    position: relative;
+  }
+  .trend-grid-line:first-child { border-top: none; }
+  .trend-y-label {
+    position: absolute; left: -32px; top: -8px;
+    font-size: 10px; color: var(--gray-400);
+  }
+  .trend-bars {
+    display: flex; align-items: flex-end; gap: 4px;
+    height: 100%; position: relative; z-index: 1;
+    padding-left: 36px;
+  }
+  .trend-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(180deg, var(--primary-400), var(--primary-100));
+    transition: height 0.5s ease;
+    position: relative;
+  }
+  .trend-bar:hover { background: linear-gradient(180deg, var(--primary-500), var(--primary-200)); }
+  .trend-x-labels {
+    display: flex; gap: 4px;
+    padding-left: 36px;
+    margin-top: 6px;
+  }
+  .trend-x-label {
+    flex: 1; text-align: center;
+    font-size: 10px; color: var(--gray-400);
+  }
+
+  /* Detail table */
+  .detail-section {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    overflow: hidden;
+  }
+  .detail-header {
+    padding: 16px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .detail-title { font-size: 16px; font-weight: 600; }
+  .detail-toolbar { display: flex; gap: 8px; align-items: center; }
+
+  .filter-group {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px;
+  }
+  .filter-label { color: var(--gray-500); }
+  .filter-select {
+    height: 32px; border: 1px solid var(--gray-200);
+    border-radius: 6px; padding: 0 28px 0 10px;
+    font-size: 12px; font-family: inherit; outline: none;
+    appearance: none;
+    background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 8px center no-repeat;
+    cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--primary-400); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--gray-100); }
+  th {
+    padding: 10px 16px;
+    font-size: 12px; font-weight: 600;
+    color: var(--gray-500); text-align: left;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  td {
+    padding: 12px 16px;
+    font-size: 13px; color: var(--gray-700);
+    border-bottom: 1px solid var(--gray-200);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #FAFBFC; }
+
+  .status-dot {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 500;
+  }
+  .status-dot::before {
+    content: ''; width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+  .status-complete { color: var(--success-600); }
+  .status-complete::before { background: var(--success-600); }
+  .status-incomplete { color: var(--warning-600); }
+  .status-incomplete::before { background: var(--warning-600); }
+
+  .action-link {
+    color: var(--primary-500); font-size: 13px; font-weight: 500;
+    cursor: pointer; text-decoration: none;
+  }
+  .action-link:hover { text-decoration: underline; }
+
+  /* Pagination */
+  .pagination {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 20px;
+    border-top: 1px solid var(--gray-200);
+    font-size: 13px; color: var(--gray-500);
+  }
+  .pagination-btns { display: flex; gap: 4px; }
+  .page-btn {
+    width: 32px; height: 32px;
+    border-radius: 6px; border: 1px solid var(--gray-200);
+    background: var(--white); cursor: pointer;
+    font-size: 13px; font-weight: 500; color: var(--gray-700);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .page-btn:hover { border-color: var(--primary-400); color: var(--primary-600); }
+  .page-btn.active { background: var(--primary-600); color: var(--white); border-color: var(--primary-600); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M9 8h6"/></svg>
+      </div>
+      <span class="sidebar-logo-text">SurveyKit</span>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        工作台
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        问卷管理
+      </div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        数据分析
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        个人设置
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar">邹</div>
+      <div>
+        <div class="user-name">邹老板</div>
+        <div class="user-email">boss@acme.com</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb">
+          <a href="#">工作台</a>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          <span>数据分析</span>
+        </div>
+        <h1 class="page-title">2026 年度用户满意度调研</h1>
+        <p class="page-subtitle">创建于 2026-03-20 | 状态：收集中</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          编辑问卷
+        </button>
+        <button class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          导出 CSV
+        </button>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          导出 Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="overview-grid">
+      <div class="overview-card">
+        <div class="overview-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-500)" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          总回收量
+        </div>
+        <div class="overview-value">486</div>
+        <div class="overview-sub up">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
+          +42 今日新增
+        </div>
+      </div>
+      <div class="overview-card">
+        <div class="overview-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--success-600)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+          完成率
+        </div>
+        <div class="overview-value">82.3%</div>
+        <div class="overview-sub up">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
+          +5.1% 较上周
+        </div>
+      </div>
+      <div class="overview-card">
+        <div class="overview-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning-600)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          平均用时
+        </div>
+        <div class="overview-value">3:24</div>
+        <div class="overview-sub" style="color:var(--gray-500);">
+          分钟:秒
+        </div>
+      </div>
+      <div class="overview-card">
+        <div class="overview-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--secondary-600)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          今日填写
+        </div>
+        <div class="overview-value">42</div>
+        <div class="overview-sub up">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
+          +12 较昨日
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+      <div class="charts-grid">
+
+        <!-- Q1 Donut Chart -->
+        <div class="chart-card">
+          <div class="chart-title">Q1: 整体满意度</div>
+          <div class="chart-subtitle">单选题 | 回收 486 份</div>
+          <div class="chart-container">
+            <div class="donut-chart" style="background: conic-gradient(#2563EB 0deg 115.2deg, #3B82F6 115.2deg 230.4deg, #60A5FA 230.4deg 320.4deg, #93C5FD 320.4deg 360deg);">
+              <div class="donut-center">
+                <div class="donut-center-value">486</div>
+                <div class="donut-center-label">总回答</div>
+              </div>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <div class="legend-left">
+                  <div class="legend-dot" style="background:#2563EB;"></div>
+                  <span class="legend-label">非常满意</span>
+                </div>
+                <div><span class="legend-value">156</span><span class="legend-percent">32%</span></div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-left">
+                  <div class="legend-dot" style="background:#3B82F6;"></div>
+                  <span class="legend-label">比较满意</span>
+                </div>
+                <div><span class="legend-value">152</span><span class="legend-percent">31%</span></div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-left">
+                  <div class="legend-dot" style="background:#60A5FA;"></div>
+                  <span class="legend-label">一般</span>
+                </div>
+                <div><span class="legend-value">121</span><span class="legend-percent">25%</span></div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-left">
+                  <div class="legend-dot" style="background:#93C5FD;"></div>
+                  <span class="legend-label">不太满意</span>
+                </div>
+                <div><span class="legend-value">38</span><span class="legend-percent">8%</span></div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-left">
+                  <div class="legend-dot" style="background:#DBEAFE;"></div>
+                  <span class="legend-label">非常不满意</span>
+                </div>
+                <div><span class="legend-value">19</span><span class="legend-percent">4%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Q2 Bar Chart -->
+        <div class="chart-card">
+          <div class="chart-title">Q2: 最常使用功能</div>
+          <div class="chart-subtitle">多选题 | 回收 486 份</div>
+          <div class="bar-chart">
+            <div class="bar-group">
+              <div class="bar" style="height:85%;background:linear-gradient(180deg,#2563EB,#60A5FA);">
+                <span class="bar-value">312</span>
+              </div>
+              <span class="bar-label">数据报表</span>
+            </div>
+            <div class="bar-group">
+              <div class="bar" style="height:72%;background:linear-gradient(180deg,#7C3AED,#A78BFA);">
+                <span class="bar-value">264</span>
+              </div>
+              <span class="bar-label">团队协作</span>
+            </div>
+            <div class="bar-group">
+              <div class="bar" style="height:58%;background:linear-gradient(180deg,#16A34A,#4ADE80);">
+                <span class="bar-value">213</span>
+              </div>
+              <span class="bar-label">自动化</span>
+            </div>
+            <div class="bar-group">
+              <div class="bar" style="height:45%;background:linear-gradient(180deg,#D97706,#FBBF24);">
+                <span class="bar-value">165</span>
+              </div>
+              <span class="bar-label">客户管理</span>
+            </div>
+            <div class="bar-group">
+              <div class="bar" style="height:22%;background:linear-gradient(180deg,#E11D48,#FB7185);">
+                <span class="bar-value">81</span>
+              </div>
+              <span class="bar-label">其他</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily trend chart (full width) -->
+        <div class="chart-card full-width">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="chart-title">每日回收趋势</div>
+              <div class="chart-subtitle">近 14 天回收量统计</div>
+            </div>
+            <div class="filter-group">
+              <span class="filter-label">时间范围：</span>
+              <select class="filter-select">
+                <option>近 7 天</option>
+                <option selected>近 14 天</option>
+                <option>近 30 天</option>
+                <option>全部</option>
+              </select>
+            </div>
+          </div>
+          <div class="trend-container" style="margin-top:12px;">
+            <div class="trend-grid">
+              <div class="trend-grid-line"><span class="trend-y-label">60</span></div>
+              <div class="trend-grid-line"><span class="trend-y-label">45</span></div>
+              <div class="trend-grid-line"><span class="trend-y-label">30</span></div>
+              <div class="trend-grid-line"><span class="trend-y-label">15</span></div>
+              <div class="trend-grid-line"><span class="trend-y-label">0</span></div>
+            </div>
+            <div class="trend-bars">
+              <div class="trend-bar" style="height:28%;"></div>
+              <div class="trend-bar" style="height:35%;"></div>
+              <div class="trend-bar" style="height:22%;"></div>
+              <div class="trend-bar" style="height:40%;"></div>
+              <div class="trend-bar" style="height:52%;"></div>
+              <div class="trend-bar" style="height:65%;"></div>
+              <div class="trend-bar" style="height:58%;"></div>
+              <div class="trend-bar" style="height:48%;"></div>
+              <div class="trend-bar" style="height:72%;"></div>
+              <div class="trend-bar" style="height:85%;"></div>
+              <div class="trend-bar" style="height:68%;"></div>
+              <div class="trend-bar" style="height:55%;"></div>
+              <div class="trend-bar" style="height:78%;"></div>
+              <div class="trend-bar" style="height:70%;"></div>
+            </div>
+          </div>
+          <div class="trend-x-labels">
+            <span class="trend-x-label">3/20</span>
+            <span class="trend-x-label">3/21</span>
+            <span class="trend-x-label">3/22</span>
+            <span class="trend-x-label">3/23</span>
+            <span class="trend-x-label">3/24</span>
+            <span class="trend-x-label">3/25</span>
+            <span class="trend-x-label">3/26</span>
+            <span class="trend-x-label">3/27</span>
+            <span class="trend-x-label">3/28</span>
+            <span class="trend-x-label">3/29</span>
+            <span class="trend-x-label">3/30</span>
+            <span class="trend-x-label">3/31</span>
+            <span class="trend-x-label">4/1</span>
+            <span class="trend-x-label">4/2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Answer Detail Table -->
+    <div class="detail-section">
+      <div class="detail-header">
+        <span class="detail-title">答卷明细</span>
+        <div class="detail-toolbar">
+          <div class="filter-group">
+            <span class="filter-label">状态：</span>
+            <select class="filter-select">
+              <option selected>全部</option>
+              <option>已完成</option>
+              <option>未完成</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">时间：</span>
+            <select class="filter-select">
+              <option selected>全部时间</option>
+              <option>今天</option>
+              <option>近 7 天</option>
+              <option>近 30 天</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>序号</th>
+            <th>提交时间</th>
+            <th>状态</th>
+            <th>用时</th>
+            <th>来源</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>#486</td>
+            <td>2026-04-02 16:42:18</td>
+            <td><span class="status-dot status-complete">已完成</span></td>
+            <td>3:15</td>
+            <td style="font-size:12px;">
+              <span style="background:var(--primary-100);color:var(--primary-600);padding:2px 8px;border-radius:4px;">Web</span>
+            </td>
+            <td><a class="action-link">查看详情</a></td>
+          </tr>
+          <tr>
+            <td>#485</td>
+            <td>2026-04-02 16:38:05</td>
+            <td><span class="status-dot status-complete">已完成</span></td>
+            <td>4:02</td>
+            <td style="font-size:12px;">
+              <span style="background:var(--success-100);color:var(--success-600);padding:2px 8px;border-radius:4px;">小程序</span>
+            </td>
+            <td><a class="action-link">查看详情</a></td>
+          </tr>
+          <tr>
+            <td>#484</td>
+            <td>2026-04-02 16:25:31</td>
+            <td><span class="status-dot status-complete">已完成</span></td>
+            <td>2:48</td>
+            <td style="font-size:12px;">
+              <span style="background:var(--primary-100);color:var(--primary-600);padding:2px 8px;border-radius:4px;">Web</span>
+            </td>
+            <td><a class="action-link">查看详情</a></td>
+          </tr>
+          <tr>
+            <td>#483</td>
+            <td>2026-04-02 16:10:22</td>
+            <td><span class="status-dot status-incomplete">未完成</span></td>
+            <td>1:30</td>
+            <td style="font-size:12px;">
+              <span style="background:var(--success-100);color:var(--success-600);padding:2px 8px;border-radius:4px;">小程序</span>
+            </td>
+            <td><a class="action-link">查看详情</a></td>
+          </tr>
+          <tr>
+            <td>#482</td>
+            <td>2026-04-02 15:58:44</td>
+            <td><span class="status-dot status-complete">已完成</span></td>
+            <td>3:55</td>
+            <td style="font-size:12px;">
+              <span style="background:var(--primary-100);color:var(--primary-600);padding:2px 8px;border-radius:4px;">Web</span>
+            </td>
+            <td><a class="action-link">查看详情</a></td>
+          </tr>
+          <tr>
+            <td>#481</td>
+            <td>2026-04-02 15:42:10</td>
+            <td><span class="status-dot status-complete">已完成</span></td>
+            <td>2:22</td>
+            <td style="font-size:12px;">
+              <span style="background:var(--primary-100);color:var(--primary-600);padding:2px 8px;border-radius:4px;">Web</span>
+            </td>
+            <td><a class="action-link">查看详情</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination">
+        <span>共 486 条记录，当前第 1/81 页</span>
+        <div class="pagination-btns">
+          <button class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <button class="page-btn">...</button>
+          <button class="page-btn">81</button>
+          <button class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

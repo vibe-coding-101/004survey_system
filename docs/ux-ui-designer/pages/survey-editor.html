@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>问卷编辑器 - 问卷调查系统</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary-600: #2563EB; --primary-500: #3B82F6; --primary-400: #60A5FA;
+    --primary-100: #DBEAFE; --primary-50: #EFF6FF;
+    --gray-900: #1E293B; --gray-700: #334155; --gray-500: #64748B;
+    --gray-300: #CBD5E1; --gray-200: #E2E8F0; --gray-100: #F1F5F9;
+    --white: #FFFFFF; --success-600: #16A34A; --error-600: #DC2626;
+    --warning-600: #D97706; --warning-100: #FEF3C7;
+    --secondary-600: #7C3AED; --secondary-100: #EDE9FE;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F0F2F5;
+    color: var(--gray-900);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== Top Toolbar ===== */
+  .toolbar {
+    height: 56px;
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    position: relative;
+    z-index: 10;
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 16px; }
+  .toolbar-logo {
+    font-size: 16px; font-weight: 700; color: var(--primary-600);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toolbar-logo svg { width: 24px; height: 24px; }
+  .toolbar-divider { width: 1px; height: 24px; background: var(--gray-200); }
+  .toolbar-title {
+    font-size: 15px; font-weight: 600; color: var(--gray-900);
+    border: none; outline: none; background: transparent;
+    padding: 4px 8px; border-radius: 6px;
+    min-width: 200px;
+  }
+  .toolbar-title:hover { background: var(--gray-100); }
+  .toolbar-title:focus { background: var(--white); box-shadow: 0 0 0 2px var(--primary-400); }
+  .toolbar-center { display: flex; align-items: center; gap: 8px; }
+  .toolbar-status {
+    font-size: 12px; color: var(--success-600); background: #DCFCE7;
+    padding: 3px 10px; border-radius: 9999px; display: flex; align-items: center; gap: 4px;
+  }
+  .toolbar-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success-600); }
+  .toolbar-right { display: flex; align-items: center; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 16px; height: 36px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; border: none; cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-ghost { background: transparent; color: var(--gray-700); }
+  .btn-ghost:hover { background: var(--gray-100); }
+  .btn-secondary { background: var(--white); color: var(--primary-600); border: 1.5px solid var(--primary-500); }
+  .btn-secondary:hover { background: var(--primary-50); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary-600), var(--primary-500));
+    color: var(--white); box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 4px 12px rgba(37,99,235,0.4); transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* ===== Main Layout ===== */
+  .main-layout {
+    display: flex;
+    height: calc(100vh - 56px);
+  }
+
+  /* ===== Left Panel: Question Types ===== */
+  .left-panel {
+    width: 240px;
+    background: var(--white);
+    border-right: 1px solid var(--gray-200);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .panel-header {
+    padding: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .question-type-list {
+    padding: 8px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .question-type-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    margin-bottom: 2px;
+    border: 1.5px solid transparent;
+  }
+  .question-type-item:hover {
+    background: var(--primary-50);
+    border-color: var(--primary-100);
+  }
+  .question-type-item:active { transform: scale(0.98); }
+  .qt-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .qt-icon svg { width: 18px; height: 18px; }
+  .qt-icon-single { background: #DBEAFE; color: #2563EB; }
+  .qt-icon-multi { background: #EDE9FE; color: #7C3AED; }
+  .qt-icon-fill { background: #DCFCE7; color: #16A34A; }
+  .qt-icon-rate { background: #FEF3C7; color: #D97706; }
+  .qt-icon-dropdown { background: #FFE4E6; color: #E11D48; }
+  .qt-label { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+  .qt-desc { font-size: 11px; color: var(--gray-500); }
+  .panel-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--gray-200);
+    font-size: 11px;
+    color: var(--gray-500);
+    text-align: center;
+  }
+
+  /* ===== Center: Editor Area ===== */
+  .editor-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .editor-content {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  /* Survey Header */
+  .survey-header {
+    background: linear-gradient(135deg, var(--primary-600), var(--secondary-600));
+    border-radius: 12px;
+    padding: 28px;
+    color: var(--white);
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .survey-header::after {
+    content: '';
+    position: absolute; top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+  }
+  .survey-header input {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: inherit;
+    width: 100%;
+    outline: none;
+  }
+  .survey-header input::placeholder { color: rgba(255,255,255,0.6); }
+  .survey-header .title-input { font-size: 20px; font-weight: 700; padding: 8px 12px; margin-bottom: 8px; }
+  .survey-header .desc-input { font-size: 14px; font-weight: 400; padding: 6px 12px; }
+
+  /* Question Cards */
+  .question-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 12px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    position: relative;
+  }
+  .question-card:hover { border-color: var(--primary-400); box-shadow: 0 2px 8px rgba(37,99,235,0.08); }
+  .question-card.active {
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15), 0 4px 12px rgba(37,99,235,0.1);
+  }
+  .question-card.dragging {
+    opacity: 0.8;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    transform: scale(1.02);
+  }
+  .q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .q-drag-handle {
+    cursor: grab;
+    color: var(--gray-300);
+    padding: 4px 2px;
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+  .q-drag-handle:hover { color: var(--gray-500); }
+  .q-drag-handle svg { width: 16px; height: 16px; }
+  .q-number {
+    width: 28px; height: 28px;
+    background: var(--primary-100);
+    color: var(--primary-600);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .q-title-area { flex: 1; }
+  .q-title-input {
+    width: 100%; border: none; outline: none;
+    font-size: 15px; font-weight: 500; color: var(--gray-900);
+    font-family: inherit; padding: 2px 0;
+    background: transparent;
+  }
+  .q-title-input:focus { border-bottom: 2px solid var(--primary-500); }
+  .q-required {
+    color: var(--error-600); font-weight: 700; margin-left: 2px;
+  }
+  .q-actions {
+    display: flex; gap: 4px; flex-shrink: 0;
+  }
+  .q-action-btn {
+    width: 32px; height: 32px;
+    border-radius: 6px; border: none;
+    background: transparent; cursor: pointer;
+    color: var(--gray-500);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .q-action-btn:hover { background: var(--gray-100); color: var(--gray-700); }
+  .q-action-btn svg { width: 16px; height: 16px; }
+  .q-action-btn.delete:hover { background: #FEE2E2; color: var(--error-600); }
+
+  /* Question Options */
+  .q-options { padding-left: 40px; }
+  .q-option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+  }
+  .q-option-marker {
+    width: 20px; height: 20px; border: 2px solid var(--gray-300);
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .q-option-marker.checked {
+    border-color: var(--primary-500); background: var(--primary-500);
+  }
+  .q-option-marker.checked::after {
+    content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--white);
+  }
+  .q-option-marker.checkbox {
+    border-radius: 4px;
+  }
+  .q-option-input {
+    flex: 1; border: none; outline: none;
+    font-size: 14px; color: var(--gray-700);
+    font-family: inherit; padding: 4px 0;
+    border-bottom: 1px solid transparent;
+  }
+  .q-option-input:focus { border-bottom-color: var(--primary-400); }
+  .q-option-delete {
+    opacity: 0; width: 24px; height: 24px;
+    border: none; background: transparent; cursor: pointer;
+    color: var(--gray-400); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .q-option:hover .q-option-delete { opacity: 1; }
+  .q-option-delete:hover { color: var(--error-600); background: #FEE2E2; }
+  .q-add-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0; color: var(--primary-500);
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; background: transparent;
+    font-family: inherit;
+  }
+  .q-add-option:hover { color: var(--primary-600); }
+  .q-add-option svg { width: 16px; height: 16px; }
+
+  /* Rating question */
+  .q-rating {
+    display: flex; gap: 8px; padding-left: 40px; padding-top: 4px;
+  }
+  .q-star {
+    width: 36px; height: 36px; cursor: pointer;
+    color: var(--gray-300); transition: all 0.15s;
+  }
+  .q-star.active { color: #F59E0B; transform: scale(1.1); }
+  .q-star svg { width: 100%; height: 100%; }
+
+  /* Fill question */
+  .q-fill-area { padding-left: 40px; }
+  .q-fill-input {
+    width: 100%; height: 80px; border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 10px 12px;
+    font-family: inherit; font-size: 14px; color: var(--gray-700);
+    outline: none; resize: vertical; background: var(--gray-100);
+  }
+  .q-fill-input:focus { border-color: var(--primary-400); background: var(--white); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+
+  /* Empty state */
+  .editor-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; color: var(--gray-500);
+    border: 2px dashed var(--gray-200); border-radius: 12px;
+    text-align: center; min-height: 300px;
+  }
+  .editor-empty svg { width: 64px; height: 64px; color: var(--gray-300); margin-bottom: 16px; }
+  .editor-empty h3 { font-size: 16px; font-weight: 600; color: var(--gray-700); margin-bottom: 8px; }
+  .editor-empty p { font-size: 13px; max-width: 320px; }
+
+  /* ===== Right Panel: Properties ===== */
+  .right-panel {
+    width: 300px;
+    background: var(--white);
+    border-left: 1px solid var(--gray-200);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .right-panel-header {
+    padding: 16px;
+    font-size: 13px; font-weight: 600; color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .right-panel-content {
+    padding: 16px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .prop-group {
+    margin-bottom: 20px;
+  }
+  .prop-label {
+    font-size: 12px; font-weight: 600; color: var(--gray-500);
+    margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .prop-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .prop-row-label { font-size: 14px; color: var(--gray-700); }
+
+  /* Toggle switch */
+  .toggle {
+    width: 40px; height: 22px;
+    background: var(--gray-300);
+    border-radius: 9999px;
+    position: relative; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--primary-500); }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px;
+    background: var(--white); border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* Select */
+  .prop-select {
+    width: 100%; height: 36px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 0 12px;
+    font-size: 13px; color: var(--gray-700);
+    font-family: inherit; outline: none;
+    background: var(--white);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .prop-select:focus { border-color: var(--primary-400); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+
+  /* Color picker */
+  .color-options {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .color-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    cursor: pointer; border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .color-dot:hover { transform: scale(1.15); }
+  .color-dot.active { border-color: var(--gray-900); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--gray-900); }
+
+  /* Empty right panel */
+  .right-panel-empty {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100%; color: var(--gray-400);
+    font-size: 13px; text-align: center; padding: 20px;
+  }
+  .right-panel-empty svg { width: 40px; height: 40px; margin-bottom: 12px; }
+
+  /* Network warning */
+  .network-warning {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+    background: var(--warning-100);
+    border: 1px solid #FCD34D;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px; color: var(--warning-600);
+    display: flex; align-items: center; gap: 8px;
+    z-index: 20;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .network-warning svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* Drop zone indicator */
+  .drop-zone {
+    border: 2px dashed var(--primary-400);
+    background: var(--primary-50);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    color: var(--primary-500);
+    font-size: 13px;
+    margin-bottom: 12px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .drop-zone.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Network Warning (hidden by default, shown on network error) -->
+<div class="network-warning" style="display:none;">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M5.07 19H18.93a2 2 0 0 0 1.735-2.994L13.735 4.006a2 2 0 0 0-3.47 0L3.335 16.006A2 2 0 0 0 5.07 19Z"/></svg>
+  网络异常，内容已保存至本地缓存
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <div class="toolbar-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M9 8h6M9 16h4"/></svg>
+      SurveyKit
+    </div>
+    <div class="toolbar-divider"></div>
+    <input class="toolbar-title" type="text" value="2026 年度用户满意度调研" />
+  </div>
+  <div class="toolbar-center">
+    <div class="toolbar-status">
+      <span class="dot"></span>
+      已自动保存
+    </div>
+  </div>
+  <div class="toolbar-right">
+    <button class="btn btn-ghost">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      设置
+    </button>
+    <button class="btn btn-secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      预览
+    </button>
+    <button class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      发布
+    </button>
+  </div>
+</div>
+
+<!-- Main Layout -->
+<div class="main-layout">
+
+  <!-- Left Panel -->
+  <div class="left-panel">
+    <div class="panel-header">题型组件</div>
+    <div class="question-type-list">
+      <div class="question-type-item">
+        <div class="qt-icon qt-icon-single">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+        </div>
+        <div>
+          <div class="qt-label">单选题</div>
+          <div class="qt-desc">从多个选项中选择一个</div>
+        </div>
+      </div>
+      <div class="question-type-item">
+        <div class="qt-icon qt-icon-multi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div>
+          <div class="qt-label">多选题</div>
+          <div class="qt-desc">从多个选项中选择多个</div>
+        </div>
+      </div>
+      <div class="question-type-item">
+        <div class="qt-icon qt-icon-fill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+        </div>
+        <div>
+          <div class="qt-label">填空题</div>
+          <div class="qt-desc">短文本或长文本输入</div>
+        </div>
+      </div>
+      <div class="question-type-item">
+        <div class="qt-icon qt-icon-rate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div>
+          <div class="qt-label">评分题</div>
+          <div class="qt-desc">1-5 星评分</div>
+        </div>
+      </div>
+      <div class="question-type-item">
+        <div class="qt-icon qt-icon-dropdown">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div>
+          <div class="qt-label">下拉选择</div>
+          <div class="qt-desc">下拉菜单选择选项</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      点击或拖拽题型到右侧编辑区
+    </div>
+  </div>
+
+  <!-- Editor Area -->
+  <div class="editor-area">
+    <div class="editor-content">
+
+      <!-- Survey Header -->
+      <div class="survey-header">
+        <input class="title-input" type="text" value="2026 年度用户满意度调研" placeholder="问卷标题" />
+        <input class="desc-input" type="text" value="感谢您抽出宝贵时间参与本次调研，您的反馈对我们非常重要！" placeholder="添加问卷描述..." />
+      </div>
+
+      <!-- Drop zone -->
+      <div class="drop-zone">释放以添加题目</div>
+
+      <!-- Question 1: Single Choice (active) -->
+      <div class="question-card active">
+        <div class="q-header">
+          <div class="q-drag-handle" title="拖拽排序">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+          </div>
+          <div class="q-number">1</div>
+          <div class="q-title-area">
+            <input class="q-title-input" type="text" value="您对我们产品的整体满意度如何？">
+            <span class="q-required">*</span>
+          </div>
+          <div class="q-actions">
+            <button class="q-action-btn" title="复制"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            <button class="q-action-btn delete" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div>
+        </div>
+        <div class="q-options">
+          <div class="q-option">
+            <div class="q-option-marker"></div>
+            <input class="q-option-input" type="text" value="非常满意">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker"></div>
+            <input class="q-option-input" type="text" value="比较满意">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker"></div>
+            <input class="q-option-input" type="text" value="一般">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker"></div>
+            <input class="q-option-input" type="text" value="不太满意">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker"></div>
+            <input class="q-option-input" type="text" value="非常不满意">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <button class="q-add-option">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            添加选项
+          </button>
+        </div>
+      </div>
+
+      <!-- Question 2: Multiple Choice -->
+      <div class="question-card">
+        <div class="q-header">
+          <div class="q-drag-handle">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+          </div>
+          <div class="q-number">2</div>
+          <div class="q-title-area">
+            <input class="q-title-input" type="text" value="您最常使用以下哪些功能？（多选）">
+            <span class="q-required">*</span>
+          </div>
+          <div class="q-actions">
+            <button class="q-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            <button class="q-action-btn delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div>
+        </div>
+        <div class="q-options">
+          <div class="q-option">
+            <div class="q-option-marker checkbox"></div>
+            <input class="q-option-input" type="text" value="数据报表">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker checkbox"></div>
+            <input class="q-option-input" type="text" value="团队协作">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker checkbox"></div>
+            <input class="q-option-input" type="text" value="自动化流程">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="q-option">
+            <div class="q-option-marker checkbox"></div>
+            <input class="q-option-input" type="text" value="客户管理">
+            <button class="q-option-delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <button class="q-add-option">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            添加选项
+          </button>
+        </div>
+      </div>
+
+      <!-- Question 3: Rating -->
+      <div class="question-card">
+        <div class="q-header">
+          <div class="q-drag-handle">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+          </div>
+          <div class="q-number">3</div>
+          <div class="q-title-area">
+            <input class="q-title-input" type="text" value="请为您推荐我们产品的意愿打分">
+            <span class="q-required">*</span>
+          </div>
+          <div class="q-actions">
+            <button class="q-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            <button class="q-action-btn delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div>
+        </div>
+        <div class="q-rating">
+          <div class="q-star active"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="q-star active"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="q-star active"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="q-star active"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="q-star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        </div>
+      </div>
+
+      <!-- Question 4: Fill in blank -->
+      <div class="question-card">
+        <div class="q-header">
+          <div class="q-drag-handle">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+          </div>
+          <div class="q-number">4</div>
+          <div class="q-title-area">
+            <input class="q-title-input" type="text" value="您对我们产品还有什么建议或意见？">
+          </div>
+          <div class="q-actions">
+            <button class="q-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            <button class="q-action-btn delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+          </div>
+        </div>
+        <div class="q-fill-area">
+          <div class="q-fill-input" style="color:var(--gray-400);font-style:italic;">用户将在此处输入文字...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="right-panel">
+    <div class="right-panel-header">题目属性</div>
+    <div class="right-panel-content">
+      <div class="prop-group">
+        <div class="prop-label">基础设置</div>
+        <div class="prop-row">
+          <span class="prop-row-label">必填</span>
+          <div class="toggle on"></div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-row-label">显示题号</span>
+          <div class="toggle on"></div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-row-label">选项随机</span>
+          <div class="toggle"></div>
+        </div>
+      </div>
+
+      <div class="prop-group">
+        <div class="prop-label">题型设置</div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:13px;color:var(--gray-500);margin-bottom:4px;">布局方式</div>
+          <select class="prop-select">
+            <option>垂直列表</option>
+            <option>水平排列</option>
+            <option>下拉选择</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="prop-group">
+        <div class="prop-label">问卷主题色</div>
+        <div class="color-options">
+          <div class="color-dot active" style="background:#2563EB;"></div>
+          <div class="color-dot" style="background:#7C3AED;"></div>
+          <div class="color-dot" style="background:#16A34A;"></div>
+          <div class="color-dot" style="background:#D97706;"></div>
+          <div class="color-dot" style="background:#DC2626;"></div>
+          <div class="color-dot" style="background:#0891B2;"></div>
+          <div class="color-dot" style="background:#DB2777;"></div>
+          <div class="color-dot" style="background:#1E293B;"></div>
+        </div>
+      </div>
+
+      <div class="prop-group">
+        <div class="prop-label">验证规则</div>
+        <div class="prop-row">
+          <span class="prop-row-label">最少选择</span>
+          <span style="font-size:13px;color:var(--primary-600);font-weight:500;">1 项</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-row-label">最多选择</span>
+          <span style="font-size:13px;color:var(--gray-500);">不限</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

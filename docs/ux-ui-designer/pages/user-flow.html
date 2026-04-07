@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>问卷调查系统 - 用户流程图</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary-600: #2563EB;
+    --primary-500: #3B82F6;
+    --primary-400: #60A5FA;
+    --primary-100: #DBEAFE;
+    --primary-50: #EFF6FF;
+    --gray-900: #1E293B;
+    --gray-700: #334155;
+    --gray-500: #64748B;
+    --gray-300: #CBD5E1;
+    --gray-200: #E2E8F0;
+    --gray-100: #F1F5F9;
+    --white: #FFFFFF;
+    --success-600: #16A34A;
+    --success-100: #DCFCE7;
+    --warning-600: #D97706;
+    --warning-100: #FEF3C7;
+    --error-600: #DC2626;
+    --error-100: #FEE2E2;
+    --secondary-600: #7C3AED;
+    --secondary-100: #EDE9FE;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #F8FAFC;
+    color: var(--gray-900);
+    line-height: 1.6;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .page-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .page-header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin-bottom: 8px;
+  }
+  .page-header p {
+    font-size: 16px;
+    color: var(--gray-500);
+  }
+  .badge-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .badge-blue { background: var(--primary-100); color: var(--primary-600); }
+  .badge-purple { background: var(--secondary-100); color: var(--secondary-600); }
+  .badge-green { background: var(--success-100); color: var(--success-600); }
+  .badge-orange { background: var(--warning-100); color: var(--warning-600); }
+
+  /* Flow section */
+  .flow-section {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .flow-section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .flow-section-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--white);
+  }
+  .icon-create { background: linear-gradient(135deg, #2563EB, #3B82F6); }
+  .icon-publish { background: linear-gradient(135deg, #7C3AED, #8B5CF6); }
+  .icon-fill { background: linear-gradient(135deg, #16A34A, #22C55E); }
+  .icon-data { background: linear-gradient(135deg, #D97706, #F59E0B); }
+  .flow-section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gray-900);
+  }
+  .flow-section-desc {
+    font-size: 13px;
+    color: var(--gray-500);
+  }
+
+  /* Flow chart layout */
+  .flow-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 16px 0;
+    overflow-x: auto;
+  }
+
+  /* Flow node */
+  .flow-node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    min-width: 160px;
+    text-align: center;
+    position: relative;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .flow-node:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  /* Node types */
+  .node-start {
+    background: linear-gradient(135deg, var(--primary-600), var(--primary-500));
+    color: var(--white);
+    border-radius: 9999px;
+    font-weight: 600;
+    padding: 10px 28px;
+  }
+  .node-process {
+    background: var(--primary-50);
+    color: var(--primary-600);
+    border: 1.5px solid var(--primary-400);
+  }
+  .node-decision {
+    background: var(--warning-100);
+    color: var(--warning-600);
+    border: 1.5px solid #FCD34D;
+    border-radius: 4px;
+    transform: rotate(0deg);
+    min-width: 200px;
+  }
+  .node-decision::before {
+    content: '? ';
+    font-weight: 700;
+  }
+  .node-end-success {
+    background: var(--success-100);
+    color: var(--success-600);
+    border: 1.5px solid #86EFAC;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  .node-end-error {
+    background: var(--error-100);
+    color: var(--error-600);
+    border: 1.5px solid #FCA5A5;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  .node-action {
+    background: var(--secondary-100);
+    color: var(--secondary-600);
+    border: 1.5px solid #C4B5FD;
+  }
+
+  /* Arrow */
+  .flow-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 32px;
+    position: relative;
+  }
+  .flow-arrow::before {
+    content: '';
+    display: block;
+    width: 2px;
+    flex: 1;
+    background: var(--gray-300);
+  }
+  .flow-arrow::after {
+    content: '';
+    display: block;
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid var(--gray-300);
+  }
+
+  /* Branch container */
+  .flow-branch {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .flow-branch-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-width: 160px;
+  }
+  .branch-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray-500);
+    background: var(--gray-100);
+    padding: 2px 10px;
+    border-radius: 9999px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Horizontal connector */
+  .h-connector {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    justify-content: center;
+  }
+  .h-line {
+    height: 2px;
+    background: var(--gray-300);
+    width: 40px;
+  }
+  .h-arrow-right {
+    width: 0; height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 8px solid var(--gray-300);
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 40px;
+    padding: 16px;
+    background: var(--white);
+    border-radius: 12px;
+    border: 1px solid var(--gray-200);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--gray-700);
+  }
+  .legend-dot {
+    width: 24px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    body { padding: 20px 12px; }
+    .flow-section { padding: 20px 16px; }
+    .flow-node { min-width: 130px; font-size: 13px; padding: 10px 16px; }
+    .flow-branch { gap: 16px; }
+    .page-header h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>问卷调查系统 - 用户流程图</h1>
+    <p>核心用户旅程：问卷创建 / 发布 / 填写 / 数据查看</p>
+    <div class="badge-row">
+      <span class="badge badge-blue">MVP v0.1.0</span>
+      <span class="badge badge-purple">Web + 小程序</span>
+      <span class="badge badge-green">P0 核心流程</span>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--primary-600);border-radius:9999px;"></div>
+      开始节点
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--primary-50);border-color:var(--primary-400);"></div>
+      操作步骤
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--warning-100);border-color:#FCD34D;"></div>
+      判断条件
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--success-100);border-color:#86EFAC;border-radius:9999px;"></div>
+      成功结束
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--error-100);border-color:#FCA5A5;border-radius:9999px;"></div>
+      异常结束
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--secondary-100);border-color:#C4B5FD;"></div>
+      系统动作
+    </div>
+  </div>
+
+  <!-- Flow 1: 问卷创建 -->
+  <div class="flow-section">
+    <div class="flow-section-header">
+      <div class="flow-section-icon icon-create">1</div>
+      <div>
+        <div class="flow-section-title">问卷创建流程</div>
+        <div class="flow-section-desc">US-001 | 用户通过可视化编辑器创建问卷</div>
+      </div>
+    </div>
+    <div class="flow-chart">
+      <div class="flow-node node-start">登录后进入工作台</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-process">点击「创建问卷」</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-decision">选择创建方式</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-col">
+          <span class="branch-label">从空白创建</span>
+          <div class="flow-node node-process">进入问卷编辑器</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">从模板创建</span>
+          <div class="flow-node node-process">选择模板</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-process">进入问卷编辑器</div>
+        </div>
+      </div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-process">填写问卷标题与描述</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-process">添加/编辑题目（拖拽排序）</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-decision">继续编辑？</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-col">
+          <span class="branch-label">是</span>
+          <div class="flow-node node-process" style="font-size:12px;opacity:0.7;">返回继续编辑</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">否</span>
+          <div class="flow-node node-process">保存草稿</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-process">预览问卷</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-decision">确认无误？</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-branch">
+            <div class="flow-branch-col">
+              <span class="branch-label">否</span>
+              <div class="flow-node node-process" style="font-size:12px;opacity:0.7;">返回编辑</div>
+            </div>
+            <div class="flow-branch-col">
+              <span class="branch-label">是</span>
+              <div class="flow-node node-action">点击「发布」</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flow 2: 问卷发布 -->
+  <div class="flow-section">
+    <div class="flow-section-header">
+      <div class="flow-section-icon icon-publish">2</div>
+      <div>
+        <div class="flow-section-title">问卷发布流程</div>
+        <div class="flow-section-desc">US-005 | 多渠道发布：链接、二维码、微信小程序</div>
+      </div>
+    </div>
+    <div class="flow-chart">
+      <div class="flow-node node-start">编辑器中点击「发布」</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-decision">问卷是否有效？</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-col">
+          <span class="branch-label">标题为空</span>
+          <div class="flow-node node-end-error">提示「请填写问卷标题」</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">无题目</span>
+          <div class="flow-node node-end-error">提示「请至少添加一道题目」</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">有效</span>
+          <div class="flow-node node-action">生成链接 + 二维码</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-decision">选择发布渠道</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-branch">
+            <div class="flow-branch-col">
+              <span class="branch-label">复制链接</span>
+              <div class="flow-node node-process">已复制到剪贴板</div>
+            </div>
+            <div class="flow-branch-col">
+              <span class="branch-label">下载二维码</span>
+              <div class="flow-node node-process">下载二维码图片</div>
+            </div>
+            <div class="flow-branch-col">
+              <span class="branch-label">分享微信</span>
+              <div class="flow-node node-process">生成小程序码</div>
+            </div>
+          </div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-end-success">问卷状态变为「收集中」</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flow 3: 问卷填写 -->
+  <div class="flow-section">
+    <div class="flow-section-header">
+      <div class="flow-section-icon icon-fill">3</div>
+      <div>
+        <div class="flow-section-title">问卷填写流程</div>
+        <div class="flow-section-desc">US-006 | 受访者通过网页或微信小程序填写问卷</div>
+      </div>
+    </div>
+    <div class="flow-chart">
+      <div class="flow-node node-start">受访者打开链接/扫码</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-decision">问卷状态</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-col">
+          <span class="branch-label">已结束</span>
+          <div class="flow-node node-end-error">显示「问卷已结束」</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">需要密码</span>
+          <div class="flow-node node-process">输入密码验证</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-branch">
+            <div class="flow-branch-col">
+              <span class="branch-label">错误</span>
+              <div class="flow-node node-end-error">提示重新输入</div>
+            </div>
+            <div class="flow-branch-col">
+              <span class="branch-label">正确</span>
+              <div class="flow-node node-process">显示填写页</div>
+            </div>
+          </div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">正常</span>
+          <div class="flow-node node-process">显示问卷填写页</div>
+        </div>
+      </div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-process">逐题/逐页填写</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-decision">必填题是否完成？</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-col">
+          <span class="branch-label">否</span>
+          <div class="flow-node node-end-error">提示「请完成所有必填项」</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">是</span>
+          <div class="flow-node node-process">点击提交</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-decision">是否重复提交？</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-branch">
+            <div class="flow-branch-col">
+              <span class="branch-label">是</span>
+              <div class="flow-node node-end-error">提示「您已填写过」</div>
+            </div>
+            <div class="flow-branch-col">
+              <span class="branch-label">否</span>
+              <div class="flow-node node-action">提交成功</div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node node-end-success">显示感谢页 / 跳转链接</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flow 4: 数据查看 -->
+  <div class="flow-section">
+    <div class="flow-section-header">
+      <div class="flow-section-icon icon-data">4</div>
+      <div>
+        <div class="flow-section-title">数据查看流程</div>
+        <div class="flow-section-desc">US-007 / US-008 | 实时统计、图表分析、数据导出</div>
+      </div>
+    </div>
+    <div class="flow-chart">
+      <div class="flow-node node-start">工作台选择问卷</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-process">点击「数据分析」</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-process">查看回收概况（回收量 / 完成率 / 平均用时）</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-node node-decision">查看维度</div>
+      <div class="flow-arrow"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-col">
+          <span class="branch-label">题目统计</span>
+          <div class="flow-node node-process">查看各题统计图表</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-action">饼图 / 柱状图 / 趋势图</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">答卷明细</span>
+          <div class="flow-node node-process">查看单条答卷详情</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-node node-process">按时间筛选</div>
+        </div>
+        <div class="flow-branch-col">
+          <span class="branch-label">导出数据</span>
+          <div class="flow-node node-decision">选择格式</div>
+          <div class="flow-arrow"></div>
+          <div class="flow-branch">
+            <div class="flow-branch-col">
+              <span class="branch-label">Excel</span>
+              <div class="flow-node node-end-success">下载 .xlsx</div>
+            </div>
+            <div class="flow-branch-col">
+              <span class="branch-label">CSV</span>
+              <div class="flow-node node-end-success">下载 .csv</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

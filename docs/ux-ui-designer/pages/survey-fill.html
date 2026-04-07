@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>问卷填写 - 问卷调查系统</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary-600: #2563EB; --primary-500: #3B82F6; --primary-400: #60A5FA;
+    --primary-100: #DBEAFE; --primary-50: #EFF6FF;
+    --gray-900: #1E293B; --gray-700: #334155; --gray-500: #64748B;
+    --gray-300: #CBD5E1; --gray-200: #E2E8F0; --gray-100: #F1F5F9;
+    --white: #FFFFFF; --success-600: #16A34A; --error-600: #DC2626;
+    --error-100: #FEE2E2; --warning-600: #D97706; --secondary-600: #7C3AED;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F0F2F5;
+    color: var(--gray-900);
+    min-height: 100vh;
+  }
+
+  /* Progress bar */
+  .progress-bar-container {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 4px; background: var(--gray-200);
+    z-index: 100;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-600), var(--primary-400));
+    border-radius: 0 4px 4px 0;
+    transition: width 0.4s ease-out;
+    width: 40%;
+  }
+
+  /* Survey container */
+  .survey-container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    min-height: 100vh;
+  }
+
+  /* Survey header */
+  .survey-header {
+    background: linear-gradient(135deg, var(--primary-600), var(--secondary-600));
+    border-radius: 16px;
+    padding: 36px 28px;
+    color: var(--white);
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .survey-header::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  .survey-header::after {
+    content: '';
+    position: absolute; bottom: -20px; left: -20px;
+    width: 100px; height: 100px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+  .survey-brand {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px; font-size: 13px; opacity: 0.8;
+  }
+  .survey-brand-logo {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .survey-brand-logo svg { width: 18px; height: 18px; }
+  .survey-title {
+    font-size: 24px; font-weight: 700; margin-bottom: 10px;
+    line-height: 1.3; position: relative;
+  }
+  .survey-desc {
+    font-size: 14px; opacity: 0.85; line-height: 1.6;
+    position: relative;
+  }
+  .survey-meta {
+    display: flex; gap: 16px; margin-top: 16px;
+    font-size: 12px; opacity: 0.7;
+    position: relative;
+  }
+  .survey-meta-item { display: flex; align-items: center; gap: 4px; }
+  .survey-meta-item svg { width: 14px; height: 14px; }
+
+  /* Question section */
+  .question-section {
+    margin-bottom: 16px;
+  }
+  .question-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    border: 1px solid var(--gray-200);
+    margin-bottom: 12px;
+    transition: border-color 0.15s;
+  }
+  .question-card:hover { border-color: var(--gray-300); }
+  .question-card.error { border-color: var(--error-600); background: #FFFBFB; }
+
+  .q-label {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-bottom: 16px;
+  }
+  .q-number {
+    font-size: 14px; font-weight: 600; color: var(--primary-600);
+    min-width: 24px;
+  }
+  .q-text {
+    font-size: 15px; font-weight: 500; color: var(--gray-900);
+    line-height: 1.5;
+  }
+  .q-required { color: var(--error-600); font-weight: 700; }
+  .q-hint {
+    font-size: 12px; color: var(--gray-500); margin-top: 4px;
+  }
+
+  /* Single choice */
+  .choice-group { display: flex; flex-direction: column; gap: 8px; }
+  .choice-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: var(--white);
+  }
+  .choice-item:hover { border-color: var(--primary-400); background: var(--primary-50); }
+  .choice-item.selected {
+    border-color: var(--primary-500);
+    background: var(--primary-50);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+  .choice-radio {
+    width: 20px; height: 20px;
+    border: 2px solid var(--gray-300);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .choice-item.selected .choice-radio {
+    border-color: var(--primary-500);
+    background: var(--primary-500);
+  }
+  .choice-item.selected .choice-radio::after {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--white);
+  }
+  .choice-text {
+    font-size: 14px; color: var(--gray-700);
+    flex: 1;
+  }
+  .choice-item.selected .choice-text { color: var(--primary-600); font-weight: 500; }
+
+  /* Multiple choice */
+  .choice-checkbox {
+    width: 20px; height: 20px;
+    border: 2px solid var(--gray-300);
+    border-radius: 5px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .choice-item.selected .choice-checkbox {
+    border-color: var(--primary-500);
+    background: var(--primary-500);
+  }
+  .choice-item.selected .choice-checkbox::after {
+    content: '';
+    width: 10px; height: 7px;
+    border-left: 2px solid var(--white);
+    border-bottom: 2px solid var(--white);
+    transform: rotate(-45deg) translateY(-1px);
+  }
+
+  /* Text input */
+  .text-input {
+    width: 100%;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--gray-900);
+    outline: none;
+    transition: all 0.15s;
+    background: var(--white);
+    resize: vertical;
+  }
+  .text-input:focus {
+    border-color: var(--primary-400);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+  .text-input::placeholder { color: var(--gray-300); }
+  .text-input.short { height: 44px; resize: none; }
+  .text-input.long { min-height: 120px; }
+  .char-count {
+    text-align: right;
+    font-size: 12px;
+    color: var(--gray-400);
+    margin-top: 4px;
+  }
+
+  /* Rating */
+  .rating-group {
+    display: flex; gap: 8px;
+    padding: 4px 0;
+  }
+  .rating-star {
+    width: 44px; height: 44px;
+    cursor: pointer;
+    color: var(--gray-300);
+    transition: all 0.15s ease;
+  }
+  .rating-star:hover { transform: scale(1.15); }
+  .rating-star.active { color: #F59E0B; }
+  .rating-star svg { width: 100%; height: 100%; }
+  .rating-label {
+    display: flex; justify-content: space-between;
+    margin-top: 8px;
+    font-size: 12px; color: var(--gray-500);
+    padding: 0 4px;
+  }
+
+  /* Dropdown */
+  .dropdown-wrapper {
+    position: relative;
+  }
+  .dropdown-select {
+    width: 100%;
+    height: 44px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 0 40px 0 16px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--gray-900);
+    outline: none;
+    background: var(--white);
+    appearance: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dropdown-select:focus {
+    border-color: var(--primary-400);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+  .dropdown-arrow {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px; height: 16px;
+    color: var(--gray-400);
+    pointer-events: none;
+  }
+
+  /* Error message */
+  .error-msg {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--error-600);
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: var(--error-100);
+    border-radius: 8px;
+  }
+  .error-msg svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* Bottom actions */
+  .bottom-actions {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--gray-200);
+    padding: 12px 20px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    z-index: 50;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+  }
+  .bottom-actions-inner {
+    max-width: 640px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .page-info {
+    font-size: 13px; color: var(--gray-500);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .page-info span { font-weight: 600; color: var(--primary-600); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 20px; height: 40px; border-radius: 8px;
+    font-size: 14px; font-weight: 500; border: none; cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-ghost { background: transparent; color: var(--gray-700); }
+  .btn-ghost:hover { background: var(--gray-100); }
+  .btn-secondary { background: var(--white); color: var(--primary-600); border: 1.5px solid var(--primary-500); }
+  .btn-secondary:hover { background: var(--primary-50); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary-600), var(--primary-500));
+    color: var(--white); box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 4px 12px rgba(37,99,235,0.4); transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* Privacy */
+  .privacy-link {
+    text-align: center;
+    padding: 16px 0 8px;
+    font-size: 12px;
+    color: var(--gray-500);
+  }
+  .privacy-link a {
+    color: var(--primary-500);
+    text-decoration: none;
+  }
+  .privacy-link a:hover { text-decoration: underline; }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 12px 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 500;
+    z-index: 200;
+    transition: transform 0.3s ease;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast-icon {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toast-success .toast-icon { background: #DCFCE7; color: var(--success-600); }
+  .toast-error .toast-icon { background: var(--error-100); color: var(--error-600); }
+  .toast-icon svg { width: 14px; height: 14px; }
+
+  /* Thank you page (hidden) */
+  .thank-you-page {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 80px 20px;
+    min-height: 100vh;
+  }
+  .thank-you-page.visible { display: flex; }
+  .thank-you-icon {
+    width: 80px; height: 80px;
+    background: #DCFCE7;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+    animation: bounceIn 0.5s ease;
+  }
+  .thank-you-icon svg { width: 40px; height: 40px; color: var(--success-600); }
+  .thank-you-title {
+    font-size: 24px; font-weight: 700; color: var(--gray-900);
+    margin-bottom: 12px;
+  }
+  .thank-you-desc {
+    font-size: 15px; color: var(--gray-500);
+    max-width: 400px; line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Mobile preview toggle */
+  .device-toggle {
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    display: flex;
+    gap: 4px;
+    background: var(--white);
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    z-index: 60;
+  }
+  .device-btn {
+    width: 36px; height: 36px;
+    border: none; border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    color: var(--gray-500);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .device-btn.active { background: var(--primary-50); color: var(--primary-600); }
+  .device-btn svg { width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div class="progress-bar-container">
+  <div class="progress-bar-fill"></div>
+</div>
+
+<!-- Toast (hidden) -->
+<div class="toast toast-success" id="toast">
+  <div class="toast-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
+  提交成功！感谢您的参与
+</div>
+
+<!-- Survey Container -->
+<div class="survey-container" id="surveyForm">
+
+  <!-- Header -->
+  <div class="survey-header">
+    <div class="survey-brand">
+      <div class="survey-brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M9 8h6"/></svg>
+      </div>
+      ACME Corporation
+    </div>
+    <h1 class="survey-title">2026 年度用户满意度调研</h1>
+    <p class="survey-desc">感谢您抽出宝贵时间参与本次调研！您的反馈将帮助我们持续改进产品和服务质量。本问卷预计需要 3-5 分钟完成。</p>
+    <div class="survey-meta">
+      <div class="survey-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        预计 3-5 分钟
+      </div>
+      <div class="survey-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        共 5 题
+      </div>
+      <div class="survey-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        数据加密保护
+      </div>
+    </div>
+  </div>
+
+  <!-- Q1: Single Choice -->
+  <div class="question-section">
+    <div class="question-card">
+      <div class="q-label">
+        <span class="q-number">1.</span>
+        <div>
+          <div class="q-text">您对我们产品的整体满意度如何？<span class="q-required">*</span></div>
+        </div>
+      </div>
+      <div class="choice-group">
+        <div class="choice-item selected" onclick="this.classList.toggle('selected')">
+          <div class="choice-radio"></div>
+          <span class="choice-text">非常满意</span>
+        </div>
+        <div class="choice-item" onclick="selectSingle(this)">
+          <div class="choice-radio"></div>
+          <span class="choice-text">比较满意</span>
+        </div>
+        <div class="choice-item" onclick="selectSingle(this)">
+          <div class="choice-radio"></div>
+          <span class="choice-text">一般</span>
+        </div>
+        <div class="choice-item" onclick="selectSingle(this)">
+          <div class="choice-radio"></div>
+          <span class="choice-text">不太满意</span>
+        </div>
+        <div class="choice-item" onclick="selectSingle(this)">
+          <div class="choice-radio"></div>
+          <span class="choice-text">非常不满意</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q2: Multiple Choice -->
+  <div class="question-section">
+    <div class="question-card">
+      <div class="q-label">
+        <span class="q-number">2.</span>
+        <div>
+          <div class="q-text">您最常使用以下哪些功能？<span class="q-required">*</span></div>
+          <div class="q-hint">可多选</div>
+        </div>
+      </div>
+      <div class="choice-group">
+        <div class="choice-item selected" onclick="this.classList.toggle('selected')">
+          <div class="choice-checkbox"></div>
+          <span class="choice-text">数据报表</span>
+        </div>
+        <div class="choice-item" onclick="this.classList.toggle('selected')">
+          <div class="choice-checkbox"></div>
+          <span class="choice-text">团队协作</span>
+        </div>
+        <div class="choice-item selected" onclick="this.classList.toggle('selected')">
+          <div class="choice-checkbox"></div>
+          <span class="choice-text">自动化流程</span>
+        </div>
+        <div class="choice-item" onclick="this.classList.toggle('selected')">
+          <div class="choice-checkbox"></div>
+          <span class="choice-text">客户管理</span>
+        </div>
+        <div class="choice-item" onclick="this.classList.toggle('selected')">
+          <div class="choice-checkbox"></div>
+          <span class="choice-text">其他</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q3: Rating -->
+  <div class="question-section">
+    <div class="question-card">
+      <div class="q-label">
+        <span class="q-number">3.</span>
+        <div>
+          <div class="q-text">请为您推荐我们产品的意愿打分<span class="q-required">*</span></div>
+          <div class="q-hint">1 星最低，5 星最高</div>
+        </div>
+      </div>
+      <div class="rating-group">
+        <div class="rating-star active" onclick="setRating(this, 1)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="rating-star active" onclick="setRating(this, 2)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="rating-star active" onclick="setRating(this, 3)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="rating-star active" onclick="setRating(this, 4)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="rating-star" onclick="setRating(this, 5)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+      </div>
+      <div class="rating-label">
+        <span>很不情愿</span>
+        <span>非常愿意</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q4: Short text -->
+  <div class="question-section">
+    <div class="question-card">
+      <div class="q-label">
+        <span class="q-number">4.</span>
+        <div>
+          <div class="q-text">您使用我们产品多长时间了？</div>
+        </div>
+      </div>
+      <input class="text-input short" type="text" placeholder="请输入...">
+    </div>
+  </div>
+
+  <!-- Q5: Long text -->
+  <div class="question-section">
+    <div class="question-card">
+      <div class="q-label">
+        <span class="q-number">5.</span>
+        <div>
+          <div class="q-text">您对我们产品还有什么建议或意见？</div>
+          <div class="q-hint">选填</div>
+        </div>
+      </div>
+      <textarea class="text-input long" placeholder="请在此输入您的想法..."></textarea>
+      <div class="char-count">0 / 500</div>
+    </div>
+  </div>
+
+  <!-- Privacy link -->
+  <div class="privacy-link">
+    提交即表示您同意我们的 <a href="#">隐私政策</a> 和 <a href="#">数据使用条款</a>
+  </div>
+</div>
+
+<!-- Thank You Page -->
+<div class="thank-you-page" id="thankYouPage">
+  <div class="thank-you-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+  </div>
+  <h2 class="thank-you-title">感谢您的参与！</h2>
+  <p class="thank-you-desc">您的反馈对我们非常重要，我们将认真对待每一份回答。祝您生活愉快！</p>
+  <button class="btn btn-secondary" style="margin-top:8px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+    访问官网
+  </button>
+</div>
+
+<!-- Bottom Actions -->
+<div class="bottom-actions" id="bottomActions">
+  <div class="bottom-actions-inner">
+    <div class="page-info">
+      第 <span>1</span> / 1 页
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" onclick="window.history.back()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        上一页
+      </button>
+      <button class="btn btn-primary" onclick="submitSurvey()">
+        提交问卷
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Device Toggle (for preview) -->
+<div class="device-toggle">
+  <button class="device-btn" title="Desktop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+  </button>
+  <button class="device-btn active" title="Mobile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+  </button>
+</div>
+
+<script>
+function selectSingle(el) {
+  const group = el.parentElement;
+  group.querySelectorAll('.choice-item').forEach(item => item.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function setRating(el, rating) {
+  const group = el.parentElement;
+  const stars = group.querySelectorAll('.rating-star');
+  stars.forEach((star, i) => {
+    if (i < rating) {
+      star.classList.add('active');
+      star.querySelector('svg').setAttribute('fill', 'currentColor');
+    } else {
+      star.classList.remove('active');
+      star.querySelector('svg').setAttribute('fill', 'none');
+    }
+  });
+}
+
+function submitSurvey() {
+  document.getElementById('surveyForm').style.display = 'none';
+  document.getElementById('bottomActions').style.display = 'none';
+  document.getElementById('thankYouPage').classList.add('visible');
+  document.querySelector('.progress-bar-fill').style.width = '100%';
+
+  const toast = document.getElementById('toast');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

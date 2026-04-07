@@ -1,0 +1,38 @@
+{
+  "name": "survey-miniapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "问卷调查系统 - 微信小程序端",
+  "templateInfo": {
+    "name": "default",
+    "typescript": true,
+    "css": "sass"
+  },
+  "scripts": {
+    "build:weapp": "taro build --type weapp",
+    "dev:weapp": "taro build --type weapp --watch"
+  },
+  "browserslist": [
+    "last 3 versions",
+    "Android >= 4.1",
+    "ios >= 8"
+  ],
+  "dependencies": {
+    "@tarojs/components": "3.6.23",
+    "@tarojs/helper": "3.6.23",
+    "@tarojs/plugin-platform-weapp": "3.6.23",
+    "@tarojs/react": "3.6.23",
+    "@tarojs/runtime": "3.6.23",
+    "@tarojs/shared": "3.6.23",
+    "@tarojs/taro": "3.6.23",
+    "vue": "^3.4.27",
+    "@nutui/nutui-taro": "^1.7.0"
+  },
+  "devDependencies": {
+    "@tarojs/cli": "3.6.23",
+    "@tarojs/webpack5-runner": "3.6.23",
+    "@vue/compiler-sfc": "^3.4.27",
+    "typescript": "^5.4.5",
+    "sass": "^1.77.0"
+  }
+}

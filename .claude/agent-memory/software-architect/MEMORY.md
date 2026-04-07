@@ -1,0 +1,1 @@
+- [Survey System Architecture](survey-system-architecture.md) — 问卷调查系统 MVP v0.1.0 架构决策记录：Vue 3 + Taro + FastAPI + PostgreSQL + Redis 单体部署

@@ -1,0 +1,148 @@
+# ============================================
+# 问卷调查系统 - Docker Compose 编排配置
+# 服务：Nginx（反向代理）+ 后端 + 前端 + PostgreSQL + Redis
+# ============================================
+
+services:
+  # ---- Nginx 反向代理 ----
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: survey-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      # SSL 证书（生产环境挂载）
+      # - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - survey-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  # ---- 后端 API 服务 ----
+  backend:
+    build:
+      context: ./src/backend
+      dockerfile: Dockerfile
+    container_name: survey-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-survey_user}:${POSTGRES_PASSWORD:-changeme}@db:5432/${POSTGRES_DB:-survey_db}
+      - REDIS_URL=redis://redis:6379/0
+      - CORS_ORIGINS=["http://localhost","http://localhost:80"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - survey-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  # ---- 前端静态资源 ----
+  frontend:
+    build:
+      context: ./src/frontend/web
+      dockerfile: Dockerfile
+    container_name: survey-frontend
+    restart: unless-stopped
+    networks:
+      - survey-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+  # ---- PostgreSQL 数据库 ----
+  db:
+    image: postgres:15-alpine
+    container_name: survey-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-surveyuser}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-surveypassword}
+      - POSTGRES_DB=${POSTGRES_DB:-survey_db}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - survey-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-survey_user}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  # ---- Redis 缓存 ----
+  redis:
+    image: redis:7-alpine
+    container_name: survey-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata:/data
+    networks:
+      - survey-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:4.8.1
+    container_name: survey-adminer
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      - ADMINER_DEFAULT_SERVER=postgres
+    networks:
+      - survey-net
+
+  redisinsight:
+    image: redis/redisinsight:2.68
+    container_name: survey-redisinsight
+    ports:
+      - 5540:5540
+    networks:
+      - survey-net
+# ---- 持久化存储 ----
+volumes:
+  pgdata:
+    driver: local
+  redisdata:
+    driver: local
+
+# ---- 网络 ----
+networks:
+  survey-net:
+    driver: bridge
